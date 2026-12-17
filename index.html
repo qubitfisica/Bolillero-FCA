@@ -49,23 +49,31 @@
         }
 
         .subject-options {
+            display: flex;
+            align-items: center;
+            flex-wrap: nowrap;
+            gap: .75rem;
             border: 0;
             padding: 0;
             margin: 0 0 1rem;
             text-align: left
         }
 
-        .subject-options legend {
+        .subject-options-label {
             font-size: 1rem;
             font-weight: 600;
-            float: none;
-            width: auto;
-            margin-bottom: .5rem
+            margin-bottom: 0;
+            white-space: nowrap
         }
 
         .subject-options .form-check {
-            display: inline-block;
-            margin-right: 1rem
+            flex: 0 0 auto;
+            margin: 0
+        }
+
+        .subject-options .form-check-input:checked {
+            background-color: #198754;
+            border-color: #198754
         }
 
         .draw-results {
@@ -242,13 +250,14 @@
         <section class="panel">
             <h1 class="h3 center mb-4">Sorteo de bolillas</h1>
             <form id="form">
-                <fieldset id="subject-options" class="subject-options">
-                    <legend>Materias (elegí una)</legend>
+                <div id="subject-options" class="subject-options" role="group"
+                    aria-labelledby="subject-options-label">
+                    <span class="subject-options-label" id="subject-options-label">Materias (elegí una)</span>
                     <div class="form-check form-check-inline"><input class="form-check-input" id="fisica-i"
-                            type="checkbox"><label class="form-check-label" for="fisica-i">Física I</label></div>
+                            name="materia" type="radio"><label class="form-check-label" for="fisica-i">Física I</label></div>
                     <div class="form-check form-check-inline"><input class="form-check-input" id="fisica-ii"
-                            type="checkbox"><label class="form-check-label" for="fisica-ii">Física II</label></div>
-                </fieldset>
+                            name="materia" type="radio"><label class="form-check-label" for="fisica-ii">Física II</label></div>
+                </div>
                 <p id="selection-error" class="text-danger small mb-2" role="alert"></p><button id="sortear"
                     class="btn btn-success btn-lg draw" type="submit">Sortear primera bolilla</button>
             </form>
@@ -308,7 +317,7 @@
         const bolillasFisicaII = { 1: [1, 7, 9], 2: [2, 8, 10], 3: [3, 9, 4], 4: [4, 10, 5], 5: [5, 6, 2], 6: [7, 6, 1], 7: [3, 10, 7], 8: [4, 8, 3], 9: [5, 1, 9], 10: [2, 6, 4] };
         function renderTopics(number, ballTopics, topicTitle, listI, listII, sectionI, sectionII, columns) { topicTitle.textContent = `Temas de la bolilla ${number}`; sectionI.hidden = !fisicaI.checked; sectionII.hidden = !fisicaII.checked; columns.classList.toggle('single-topic', fisicaI.checked !== fisicaII.checked); if (fisicaI.checked) { listI.replaceChildren(...[...bolillasFisicaI[number]].sort((a, b) => a - b).map(unit => { const item = document.createElement('li'); item.textContent = `Unidad ${unit}: ${unidadesFisicaI[unit - 1]}`; return item; })); } if (fisicaII.checked) { listII.replaceChildren(...[...bolillasFisicaII[number]].sort((a, b) => a - b).map(unit => { const item = document.createElement('li'); item.textContent = `Unidad ${unit}: ${unidadesFisicaII[unit - 1]}`; return item; })); } ballTopics.hidden = false; }
         form.addEventListener('submit', e => { e.preventDefault(); if (drawComplete) { resetDraw(); return; } if (!fisicaI.checked && !fisicaII.checked) { selectionError.textContent = 'Seleccioná al menos una materia.'; return; } selectionError.textContent = ''; fisicaI.disabled = fisicaII.disabled = true; const drawingFirst = firstDraw === null, final = drawingFirst ? randomInt(1, 10) : drawSecond(firstDraw), activeBall = drawingFirst ? ball1 : ball2, activeTopics = drawingFirst ? topics1 : topics2, index = drawingFirst ? 1 : 2; activeBall.hidden = false; sortear.disabled = true; result.textContent = drawingFirst ? 'Sorteando la primera bolilla…' : 'Sorteando la segunda bolilla…'; activeBall.classList.add('rolling'); const finish = () => { activeBall.textContent = final; activeBall.classList.remove('rolling'); renderTopics(final, activeTopics, document.getElementById(`topic-title${index}`), document.getElementById(`topic-list${index}-i`), document.getElementById(`topic-list${index}-ii`), document.getElementById(`topic-subject${index}-i`), document.getElementById(`topic-subject${index}-ii`), document.getElementById(`topic-columns${index}`)); if (drawingFirst) { firstDraw = final; result.textContent = `Primera bolilla: ${final}. Ahora sorteá la segunda.`; sortear.textContent = 'Sortear segunda bolilla'; sortear.disabled = false; } else { drawComplete = true; if (firstDraw > final) drawResults.insertBefore(drawResult2, drawResult1); result.textContent = `Bolillas sorteadas: ${Math.min(firstDraw, final)} y ${Math.max(firstDraw, final)}`; sortear.textContent = 'Reiniciar'; sortear.classList.remove('btn-success'); sortear.classList.add('btn-danger'); sortear.disabled = false; } }; if (matchMedia('(prefers-reduced-motion: reduce)').matches) { finish(); return; } const timer = setInterval(() => { activeBall.textContent = drawingFirst ? randomInt(1, 10) : drawSecond(firstDraw) }, 80); setTimeout(() => { clearInterval(timer); finish() }, 1200); });
-        fisicaI.addEventListener('change', () => { if (fisicaI.checked) fisicaII.checked = false; selectionError.textContent = ''; }); fisicaII.addEventListener('change', () => { if (fisicaII.checked) fisicaI.checked = false; selectionError.textContent = ''; });
+        subjectOptions.addEventListener('change', () => { selectionError.textContent = ''; });
         function resetDraw() { firstDraw = null; drawComplete = false; drawResults.insertBefore(drawResult1, drawResult2); ball1.textContent = ball2.textContent = '—'; ball1.hidden = ball2.hidden = topics1.hidden = topics2.hidden = true; result.textContent = 'Sin sortear'; selectionError.textContent = ''; sortear.textContent = 'Sortear primera bolilla'; sortear.classList.remove('btn-danger'); sortear.classList.add('btn-success'); sortear.disabled = false; fisicaI.disabled = fisicaII.disabled = false; }
     </script>
 </body>
